@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Pixora - Image Compressor</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: white;
+  text-align: center;
+}
+
+.container {
+  padding: 30px;
+}
+
+.card {
+  background: rgba(255,255,255,0.1);
+  backdrop-filter: blur(10px);
+  padding: 25px;
+  border-radius: 15px;
+  max-width: 800px;
+  margin: auto;
+}
+
+.drop-area {
+  border: 2px dashed white;
+  padding: 20px;
+  cursor: pointer;
+  border-radius: 10px;
+}
+
+.controls {
+  margin-top: 15px;
+}
+
+input, select {
+  padding: 8px;
+  margin: 8px;
+}
+
+button {
+  padding: 10px 20px;
+  margin: 10px;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  background: #00c9a7;
+  color: white;
+}
+
+.download {
+  background: #ff6b6b;
+}
+
+.images {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.box {
+  margin: 10px;
+}
+
+img {
+  max-width: 180px;
+  border-radius: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <div class="card">
+    <h1>🚀 Pixora - Image Compressor Pro</h1>
+
+    <div class="drop-area" onclick="fileInput.click()">
+      Upload or Drag Multiple Images
+      <input type="file" id="fileInput" multiple hidden accept="image/*">
+    </div>
+
+    <div class="controls">
+      <label>Format:</label>
+      <select id="format">
+        <option value="image/jpeg">JPEG</option>
+        <option value="image/png">PNG</option>
+        <option value="image/webp">WEBP</option>
+      </select>
+
+      <br>
+
+      <label>Compression (0.1 - 1):</label>
+      <input type="range" id="quality" min="0.1" max="1" step="0.1" value="0.7">
+      <span id="qVal">0.7</span>
+
+      <br>
+
+      <label>Resize:</label>
+      <select id="resize">
+        <option value="original">Original</option>
+        <option value="instagram">Instagram (1080x1080)</option>
+        <option value="youtube">YouTube (1280x720)</option>
+        <option value="custom">Custom 800px</option>
+      </select>
+    </div>
+
+    <button onclick="processImages()">Compress All</button>
+    <button class="download" onclick="downloadAll()">Download All</button>
+
+    <div class="images" id="preview"></div>
+
+  </div>
+</div>
+
+<script>
+let files = [];
+let outputs = [];
+
+const fileInput = document.getElementById("fileInput");
+const qualitySlider = document.getElementById("quality");
+
+qualitySlider.oninput = () => {
+  document.getElementById("qVal").innerText = qualitySlider.value;
+};
+
+// Upload
+fileInput.addEventListener("change", (e) => {
+  files = Array.from(e.target.files);
+  showPreview();
+});
+
+// Preview Before
+function showPreview() {
+  const container = document.getElementById("preview");
+  container.innerHTML = "";
+
+  files.forEach(file => {
+    const div = document.createElement("div");
+    div.className = "box";
+
+    const img = document.createElement("img");
+    img.src = URL.createObjectURL(file);
+
+    const size = document.createElement("div");
+    size.innerText = "Before: " + (file.size/1024).toFixed(1) + " KB";
+
+    div.appendChild(img);
+    div.appendChild(size);
+    container.appendChild(div);
+  });
+}
+
+// Process All
+function processImages() {
+  const format = document.getElementById("format").value;
+  const quality = parseFloat(document.getElementById("quality").value);
+  const resize = document.getElementById("resize").value;
+
+  outputs = [];
+
+  files.forEach((file, index) => {
+    const img = new Image();
+    img.src = URL.createObjectURL(file);
+
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+
+      let width = img.width;
+      let height = img.height;
+
+      if (resize === "instagram") {
+        width = height = 1080;
+      } else if (resize === "youtube") {
+        width = 1280;
+        height = 720;
+      } else if (resize === "custom") {
+        const max = 800;
+        height *= max / width;
+        width = max;
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, width, height);
+
+      canvas.toBlob(blob => {
+        outputs[index] = blob;
+        updateAfter(index, blob);
+      }, format, quality);
+    };
+  });
+}
+
+// Show After
+function updateAfter(index, blob) {
+  const container = document.getElementById("preview");
+  const box = container.children[index];
+
+  const after = document.createElement("img");
+  after.src = URL.createObjectURL(blob);
+
+  const size = document.createElement("div");
+  size.innerText = "After: " + (blob.size/1024).toFixed(1) + " KB";
+
+  box.appendChild(after);
+  box.appendChild(size);
+}
+
+// Download All
+function downloadAll() {
+  outputs.forEach((blob, i) => {
+    const a = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+
+    const format = document.getElementById("format").value;
+    const ext = format.split("/")[1];
+
+    a.href = url;
+    a.download = "image_" + (i+1) + "." + ext;
+    a.click();
+  });
+}
+</script>
+
+</body>
+</html>
